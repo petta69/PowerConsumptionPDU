@@ -1,5 +1,6 @@
 import struct
-from datetime import datetime, time, timezone
+from datetime import datetime, timezone
+import time
 from pymodbus.client import ModbusTcpClient
 import mysql.connector
 from lib.settings import ReadConfig
