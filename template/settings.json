@@ -1,0 +1,6 @@
+{
+    "pdu_type": "legrand",
+    "pdu_ip": "192.168.197.18",
+    "pdu_port": 502,
+    "no_outlets": 8,
+}
