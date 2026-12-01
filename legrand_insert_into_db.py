@@ -1,6 +1,7 @@
 import struct
-from datetime import datetime
+from datetime import datetime, time, timezone
 from pymodbus.client import ModbusTcpClient
+import mysql.connector
 from lib.settings import ReadConfig
 
 
@@ -28,6 +29,84 @@ OUTLET_9_POWER_ADDR = 0x8812
 
 client = ModbusTcpClient(PDU_IP, port=PDU_PORT)
 
+
+def delete_old_data(num_hour=12):
+    try:
+        # 1. Establish the connection
+        conn = mysql.connector.connect(
+            host="localhost",
+            user="sony",
+            password="Sony123456",
+            database="PowerConsumption"
+        )
+        cursor = conn.cursor()
+
+        # 2. Execute a parameterized query (prevents SQL injection)
+        query = "delete from Power where event_time < NOW() - INTERVAL %s HOUR"
+        cursor.execute(query, (num_hour,))
+
+
+    except mysql.connector.Error as err:
+        print(f"Database error: {err}")
+        return f"Error: {err}"
+
+    finally:
+        # 4. Clean up resources
+        if 'cursor' in locals(): cursor.close()
+        if 'conn' in locals(): conn.close()
+        return f"Success: Deleted records older than {num_hour} hours"
+
+
+def insert_data(outlet_no, event_time, value):
+    """
+    Inserts a new record into the Power table.
+    
+    :param outlet_no: The outlet number (int)
+    :param event_time: The event time (datetime)
+    :param value: The value associated with the event (str)
+    """
+    # 1. Establish the database connection
+    connection = mysql.connector.connect(
+        host="localhost",
+        user="sony",
+        password="Sony123456",
+        database="PowerConsumption"
+    )
+    try:
+        # 2. Create a cursor object
+        cursor = connection.cursor()
+
+        # 3. Define the parameterized SQL query
+        insert_query = """
+        INSERT INTO Power (outlet_no, event_time, value) 
+        VALUES (%s, %s, %s)
+        """
+        
+        # 4. Define the data as a tuple matching the placeholders
+        power_data = (outlet_no, event_time, value)
+
+        # 5. Execute the query
+        cursor.execute(insert_query, power_data)
+
+        # 6. Commit the transaction to save changes permanently
+        connection.commit()
+
+        # Optional: Get the total rows affected and the auto-incremented ID
+        print(f"{cursor.rowcount} record successfully inserted.")
+        print(f"Inserted Record ID: {cursor.lastrowid}")
+
+    except mysql.connector.Error as error:
+        print(f"Failed to insert record into MySQL table: {error}")
+
+    finally:
+        # 7. Always clean up and close your connections
+        if connection.is_connected():
+            cursor.close()
+            connection.close()
+            print("MySQL connection is closed.")
+
+
+
 def read_outlet_power(outlet_index):
     if outlet_index < 1 or outlet_index > NO_OUTLETS:
         raise ValueError(f"Outlet index must be between 1 and {NO_OUTLETS}")
@@ -49,17 +128,31 @@ def read_outlet_power(outlet_index):
             raw_bytes = struct.pack(">HH", response.registers[0], response.registers[1])
             watts = struct.unpack(">f", raw_bytes)[0]
             print(f"[{timestamp}] Outlet {outlet_index} Power: {watts:.2f} W")
+            power = f"{watts:.2f}"
+            return power
         else:
             print(f"[{timestamp}] Modbus error: {response}")
 
-        client.close()
+        #client.close() No need to close connection after each read, keep it open for multiple reads
     else:
         print(f"[{timestamp}] Failed to connect to PDU at {PDU_IP}:{PDU_PORT}")
 
 def main():
-    for outlet_index in range(1, NO_OUTLETS + 1):
-        read_outlet_power(outlet_index)
+    while True:
+        delete_old_data(num_hour=12)
+        iso_utc_now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+        event_time = iso_utc_now
 
+        for outlet_index in range(1, NO_OUTLETS + 1):
+            power_value = read_outlet_power(outlet_index)
+            insert_data(outlet_no=outlet_index, event_time=event_time, value=power_value)
+
+    # iso_utc_now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+    # event_time = iso_utc_now
+
+    # for outlet_index in range(1, NO_OUTLETS + 1):
+    #     read_outlet_power(outlet_index)
+        time.sleep(5)
 
 
 if __name__ == "__main__":
