@@ -174,9 +174,9 @@ def snmp_get_data():
     response_dict = {}
     for varbind in response_power:
         # Extract the outlet number from the OID using regex
-        match = re.search(r'\.5\.(\d+)$', str(varbind.name))
+        match = re.search(r'(\d+)\.(\d+)$', str(varbind.name))
         if match:
-            outlet_no = int(match.group(1))
+            outlet_no = int(match.group(0))
             response_dict[outlet_no] = varbind.value.value
     print(f"SNMP Response Dictionary: {response_dict}")
 
