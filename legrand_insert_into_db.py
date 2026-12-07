@@ -6,6 +6,7 @@ from pymodbus.client import ModbusTcpClient
 import mysql.connector
 from lib.settings import ReadConfig
 from snmp import Engine, SNMPv2c
+import re
 
 
 
@@ -161,7 +162,8 @@ def snmp_get_data():
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
         )
     for varbind in response_power:
-        print(f"OID: {varbind.name} | Value: {varbind.value}")
+        match = re.search(r"gauge32\((\d+)\)", varbind.value, re.IGNORECASE)
+        print(f"OID: {varbind.name} | Value: {match.group(1) if match else varbind.value}")
     #print(response_power)
 
 
