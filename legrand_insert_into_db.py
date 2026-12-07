@@ -150,12 +150,12 @@ def read_outlet_power(outlet_index):
         print(f"[{timestamp}] Failed to connect to PDU at {PDU_IP}:{PDU_PORT}")
 
 
-def snmp_get_data():
+def snmp_get_data(pdu_ip):
     # Initialize the SNMP engine for version 1
     engine = Engine(SNMPv2c)
 
     # Create a Manager pointing to the target IP and community string
-    pdu = engine.Manager("192.168.197.18", community=b"public")
+    pdu = engine.Manager(pdu_ip, community=b"public")
 
     # OID .5 = Power, .8 = Energy
     response_power = pdu.get(
@@ -168,22 +168,22 @@ def snmp_get_data():
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.5",
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
         )
-    for varbind in response_power:
-        print(f"OID: {varbind.name} | Value: {varbind.value.value}")
 
     response_dict = {}
+    power_list = [0,0,0,0,0,0,0,0]
+    energy_list = [0,0,0,0,0,0,0,0]
     for varbind in response_power:
         # Extract the outlet number from the OID using regex
         match = re.search(r'(\d+)\.(\d+)$', str(varbind.name))
         if match:
             if match.group(2) == '5':
                 outlet_no = int(match.group(1))
-                response_dict[f"power_{outlet_no}"] = varbind.value.value
+                response_dict(["power"][outlet_no]) = varbind.value.value
             elif match.group(2) == '8':
                 outlet_no = int(match.group(1))
-                response_dict[f"eneergy_{outlet_no}"] = varbind.value.value
+                response_dict(["energy"][outlet_no]) = varbind.value.value
     print(f"SNMP Response Dictionary: {response_dict}")
-
+    return response_dict
 
 def main():
     while True:
@@ -195,10 +195,8 @@ def main():
         #     power_value = read_outlet_power(outlet_index)
         #     insert_data(outlet_no=outlet_index, event_time=event_time, value=power_value)
 
-    # iso_utc_now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
-    # event_time = iso_utc_now
-        snmp_get_data()
-
+        power_values = snmp_get_data(config.pdu_ip)
+#        insert_data(outlet_no=5, event_time=event_time, power=power_values.get("power_5"), energy=power_values.get("eneergy_5"))
 
         time.sleep(5)
 
