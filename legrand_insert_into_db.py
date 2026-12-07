@@ -163,7 +163,9 @@ def snmp_get_data():
         )
     for varbind in response_power:
         match = re.search(r"gauge32\((\d+)\)", varbind.value, re.IGNORECASE)
-        print(f"OID: {varbind.name} | Value: {match.group(1) if match else varbind.value}")
+        if match:
+            print(f"OID: {varbind.name} | Value: {match.group(1)}")
+#        print(f"OID: {varbind.name} | Value: {match.group(1) if match else varbind.value}")
     #print(response_power)
 
 
