@@ -177,10 +177,10 @@ def snmp_get_data(pdu_ip):
         match = re.search(r'(\d+)\.(\d+)$', str(varbind.name))
         if match:
             if match.group(2) == '5':
-                outlet_no = int(match.group(1))
+                outlet_no = int(match.group(1) - 1)
                 response_dict["power"][outlet_no] = varbind.value.value
             elif match.group(2) == '8':
-                outlet_no = int(match.group(1))
+                outlet_no = int(match.group(1) - 1)
                 response_dict["energy"][outlet_no] = varbind.value.value
     print(f"SNMP Response Dictionary: {response_dict}")
     return response_dict
@@ -196,7 +196,12 @@ def main():
         #     insert_data(outlet_no=outlet_index, event_time=event_time, value=power_value)
 
         power_values = snmp_get_data(config.pdu_ip)
-#        insert_data(outlet_no=5, event_time=event_time, power=power_values.get("power_5"), energy=power_values.get("eneergy_5"))
+        for outlet_index in range(0, NO_OUTLETS):
+            insert_data(outlet_no=outlet_index, 
+                        event_time=event_time, 
+                        power=power_values["power"][outlet_index], 
+                        energy=power_values["energy"][outlet_index])
+
 
         time.sleep(5)
 
