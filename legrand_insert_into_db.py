@@ -4,6 +4,8 @@ import time
 from pymodbus.client import ModbusTcpClient
 import mysql.connector
 from lib.settings import ReadConfig
+from snmp import Engine, SNMPv2c
+
 
 
 config = ReadConfig()
@@ -138,21 +140,35 @@ def read_outlet_power(outlet_index):
     else:
         print(f"[{timestamp}] Failed to connect to PDU at {PDU_IP}:{PDU_PORT}")
 
+
+def snmp_get_data():
+    # Initialize the SNMP engine for version 1
+    engine = Engine(SNMPv2c)
+
+    # Create a Manager pointing to the target IP and community string
+    pdu = engine.Manager("192.168.197.18", community=b"public")
+
+    # Send an SNMPv1 GET request for system description and location OIDs
+    #response = pdu.get("1.3.6.1.4.1.21317.1.3.2.3.2.1.4", "1.3.6.1.4.1.21317.1.3.2.3.2.1.4.1")
+    response_power = pdu.get("1.3.6.1.4.1.28670.18.5.4.3.1.4.1.1.1", "1.3.6.1.4.1.28670.18.5.4.3.1.4.1.2.1", "1.3.6.1.4.1.28670.18.5.4.3.1.4.1.3.1", "1.3.6.1.4.1.28670.18.5.4.3.1.4.1.4.1")
+    print(response_power)
+
+
 def main():
     while True:
         delete_old_data(num_hour=12)
         iso_utc_now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
         event_time = iso_utc_now
 
-        for outlet_index in range(1, NO_OUTLETS + 1):
-            power_value = read_outlet_power(outlet_index)
-            insert_data(outlet_no=outlet_index, event_time=event_time, value=power_value)
+        # for outlet_index in range(1, NO_OUTLETS + 1):
+        #     power_value = read_outlet_power(outlet_index)
+        #     insert_data(outlet_no=outlet_index, event_time=event_time, value=power_value)
 
     # iso_utc_now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
     # event_time = iso_utc_now
+        snmp_get_data()
 
-    # for outlet_index in range(1, NO_OUTLETS + 1):
-    #     read_outlet_power(outlet_index)
+
         time.sleep(5)
 
 
