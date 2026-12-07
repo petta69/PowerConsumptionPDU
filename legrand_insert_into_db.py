@@ -169,19 +169,19 @@ def snmp_get_data(pdu_ip):
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
         )
 
-    response_dict = {}
     power_list = [0,0,0,0,0,0,0,0]
     energy_list = [0,0,0,0,0,0,0,0]
+    response_dict = {"power": power_list, "energy": energy_list}
     for varbind in response_power:
         # Extract the outlet number from the OID using regex
         match = re.search(r'(\d+)\.(\d+)$', str(varbind.name))
         if match:
             if match.group(2) == '5':
                 outlet_no = int(match.group(1))
-                response_dict(["power"][outlet_no]) = varbind.value.value
+                response_dict["power"][outlet_no] = varbind.value.value
             elif match.group(2) == '8':
                 outlet_no = int(match.group(1))
-                response_dict(["energy"][outlet_no]) = varbind.value.value
+                response_dict["energy"][outlet_no] = varbind.value.value
     print(f"SNMP Response Dictionary: {response_dict}")
     return response_dict
 
