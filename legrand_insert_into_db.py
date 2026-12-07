@@ -1,6 +1,7 @@
 import struct
 from datetime import datetime, timezone
 import time
+from urllib import response
 from pymodbus.client import ModbusTcpClient
 import mysql.connector
 from lib.settings import ReadConfig
@@ -159,7 +160,9 @@ def snmp_get_data():
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.5",
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
         )
-    print(response_power)
+    for varbind in response:
+        print(f"OID: {varbind.name} | Value: {varbind.value}")
+    #print(response_power)
 
 
 def main():
