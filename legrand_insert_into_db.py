@@ -160,7 +160,7 @@ def snmp_get_data():
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.5",
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
         )
-    for varbind in response:
+    for varbind in response_power:
         print(f"OID: {varbind.name} | Value: {varbind.value}")
     #print(response_power)
 
