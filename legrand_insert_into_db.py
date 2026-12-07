@@ -176,8 +176,12 @@ def snmp_get_data():
         # Extract the outlet number from the OID using regex
         match = re.search(r'(\d+)\.(\d+)$', str(varbind.name))
         if match:
-            outlet_no = int(match.group(0))
-            response_dict[outlet_no] = varbind.value.value
+            if match.group(2) == '5':
+                outlet_no = int(match.group(1))
+                response_dict[f"power_{outlet_no}"] = varbind.value.value
+            elif match.group(2) == '8':
+                outlet_no = int(match.group(1))
+                response_dict[f"eneergy_{outlet_no}"] = varbind.value.value
     print(f"SNMP Response Dictionary: {response_dict}")
 
 
