@@ -8,6 +8,13 @@ from lib.settings import ReadConfig
 from snmp import Engine, SNMPv2c
 import re
 
+## Create user
+# CREATE USER 'sony'@'localhost' IDENTIFIED BY 'Sony123456';
+# GRANT ALL PRIVILEGES ON *.* TO 'sony'@'localhost';
+
+
+## Create the Power table
+# create table Power (id int AUTO_INCREMENT NOT NULL PRIMARY KEY, outlet_no int NOT NULL, event_time DATETIME NOT NULL, power VARCHAR(255) NOT NULL, energy VARCHAR(255) NOT NULL);
 
 
 config = ReadConfig()
@@ -62,7 +69,7 @@ def delete_old_data(num_hour=12):
         return f"Success: Deleted records older than {num_hour} hours"
 
 
-def insert_data(outlet_no, event_time, value):
+def insert_data(outlet_no, event_time, power, energy):
     """
     Inserts a new record into the Power table.
     
@@ -83,12 +90,12 @@ def insert_data(outlet_no, event_time, value):
 
         # 3. Define the parameterized SQL query
         insert_query = """
-        INSERT INTO Power (outlet_no, event_time, value) 
-        VALUES (%s, %s, %s)
+        INSERT INTO Power (outlet_no, event_time, power, energy) 
+        VALUES (%s, %s, %s, %s)
         """
         
         # 4. Define the data as a tuple matching the placeholders
-        power_data = (outlet_no, event_time, value)
+        power_data = (outlet_no, event_time, power, energy)
 
         # 5. Execute the query
         cursor.execute(insert_query, power_data)
@@ -150,7 +157,7 @@ def snmp_get_data():
     # Create a Manager pointing to the target IP and community string
     pdu = engine.Manager("192.168.197.18", community=b"public")
 
-    # Send an SNMPv1 GET request for system description and location OIDs
+    # OID .5 = Power, .8 = Energy
     response_power = pdu.get(
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.1.5", 
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.1.8", 
@@ -162,11 +169,16 @@ def snmp_get_data():
         "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
         )
     for varbind in response_power:
-        match = re.search(r"gauge32\((\d+)\)", varbind.value, re.IGNORECASE)
+        print(f"OID: {varbind.name} | Value: {varbind.value.value}")
+
+    response_dict = {}
+    for varbind in response_power:
+        # Extract the outlet number from the OID using regex
+        match = re.search(r'\.5\.(\d+)$', str(varbind.name))
         if match:
-            print(f"OID: {varbind.name} | Value: {match.group(1)}")
-#        print(f"OID: {varbind.name} | Value: {match.group(1) if match else varbind.value}")
-    #print(response_power)
+            outlet_no = int(match.group(1))
+            response_dict[outlet_no] = varbind.value.value
+    print(f"SNMP Response Dictionary: {response_dict}")
 
 
 def main():
