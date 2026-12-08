@@ -58,7 +58,7 @@ def fetch_data(minutes):
                 "ORDER BY event_time DESC LIMIT 1", (i,)
             )
             row = cur.fetchone()
-            energy[i] = float(row[0]) if row else 0.0
+            energy[i] = float(row[0]) / 1000 if row else 0.0
         cur.close()
     finally:
         conn.close()
