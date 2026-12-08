@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import matplotlib
 matplotlib.use("Agg")                      # no GUI backend
 import matplotlib.style
+from matplotlib.offsetbox import TextArea, HPacker, VPacker, AnnotationBbox
 from matplotlib.figure import Figure       # avoid pyplot global state
 import numpy as np
 import mysql.connector
@@ -75,8 +76,10 @@ def build_chart():
     step = max(1, len(labels) // MAX_POINTS)
     labels = labels[::step]
 
-    colors = {0: "red", 1: "yellow", 2: "white", 3: "purple",
-              4: "blue", 5: "pink", 6: "grey", 7: "green"}
+    colors = {0: "#1428A0", 1: "#26734D", 2: "#A50034", 3: "#00759B",
+              4: "#FFFFFF", 5: "pink", 6: "grey", 7: "green"}
+    displays = {0: "SAMSUNG\nQM55C", 1: "SONY\n55BZ35P", 2: "LG\nUH5", 3: "SONY\n55BZ40P",
+                4: "Display4", 5: "Display5", 6: "Display6", 7: "Display7"}
 
     with matplotlib.style.context("dark_background"):
         fig = Figure(figsize=(12, 5))
@@ -101,14 +104,37 @@ def build_chart():
         ax.set_xlabel("Time")
         ax.set_ylabel("Power (W)")
 
+
         for i in range(config.no_outlets):
-            ax.text(
-                0.02 + i * 0.125, -0.2, f"Display{i}\n{energy.get(i, 0):.2f}kWh",
-                transform=ax.transAxes, fontsize=10, verticalalignment="center",
-                color="white",
-                bbox=dict(facecolor=colors.get(i, "cyan"), edgecolor="none", alpha=0.8,
-                          pad=5.0, boxstyle="round,pad=0.5"),
+            value = f"{energy.get(i, 0):.2f}"
+            whole, frac = value.split(".")
+
+            kw = dict(color="white")
+            name_t  = TextArea(
+                displays.get(i, f"Display{i}"), 
+                textprops=dict(fontsize=10, multialignment="center", **kw)
+                )
+            whole_t = TextArea(whole,       textprops=dict(fontsize=10, fontweight="bold", **kw))
+            frac_t  = TextArea(f".{frac}",  textprops=dict(fontsize=7,  fontweight="bold", **kw))
+            unit_t  = TextArea(" kWh",      textprops=dict(fontsize=10, fontweight="bold", **kw))
+
+            row = HPacker(children=[whole_t, frac_t, unit_t], align="baseline", pad=0, sep=0)
+            box = VPacker(children=[name_t, row], align="center", pad=0, sep=3)
+
+            ab = AnnotationBbox(
+                box, (0.06 + i * 0.125, -0.2),
+                xycoords="axes fraction",
+                box_alignment=(0.5, 0.5),
+                frameon=True,
+                pad=0.5,
+                bboxprops=dict(
+                    boxstyle="round,pad=0.3",
+                    facecolor=colors.get(i, "cyan"),
+                    edgecolor="none",
+                    alpha=0.8,
+                ),
             )
+            ax.add_artist(ab)
 
         # Write to a temp file, then swap atomically (no half-written image)
         tmp = IMAGE_PATH + ".tmp"
