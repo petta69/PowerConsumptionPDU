@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import random
 import time
 import mysql.connector
 from lib.settings import ReadConfig
@@ -99,39 +100,45 @@ def insert_data(outlet_no, event_time, power, energy):
 
 
 def snmp_get_data(pdu_ip):
-    # Initialize the SNMP engine for version 1
-    engine = Engine(SNMPv2c)
+    try:
+        # Initialize the SNMP engine for version 1
+        engine = Engine(SNMPv2c)
 
-    # Create a Manager pointing to the target IP and community string
-    pdu = engine.Manager(pdu_ip, community=b"public")
+        # Create a Manager pointing to the target IP and community string
+        pdu = engine.Manager(pdu_ip, community=b"public")
 
-    # OID .5 = Power, .8 = Energy
-    response_power = pdu.get(
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.1.5", 
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.1.8", 
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.2.5", 
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.2.8", 
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.3.5", 
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.3.8", 
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.5",
-        "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
-        )
+        # OID .5 = Power, .8 = Energy
+        response_power = pdu.get(
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.1.5", 
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.1.8", 
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.2.5", 
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.2.8", 
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.3.5", 
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.3.8", 
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.5",
+            "1.3.6.1.4.1.28679.18.5.4.3.1.4.1.4.8"
+            )
 
-    power_list = [0,0,0,0,0,0,0,0]
-    energy_list = [0,0,0,0,0,0,0,0]
-    response_dict = {"power": power_list, "energy": energy_list}
-    for varbind in response_power:
-        # Extract the outlet number from the OID using regex
-        match = re.search(r'(\d+)\.(\d+)$', str(varbind.name))
-        if match:
-            if match.group(2) == '5':
-                outlet_no = int(match.group(1)) - 1
-                response_dict["power"][outlet_no] = varbind.value.value
-            elif match.group(2) == '8':
-                outlet_no = int(match.group(1)) - 1
-                response_dict["energy"][outlet_no] = varbind.value.value
-    print(f"SNMP Response Dictionary: {response_dict}")
-    return response_dict
+        power_list = [0,0,0,0,0,0,0,0]
+        energy_list = [0,0,0,0,0,0,0,0]
+        response_dict = {"power": power_list, "energy": energy_list}
+        for varbind in response_power:
+            # Extract the outlet number from the OID using regex
+            match = re.search(r'(\d+)\.(\d+)$', str(varbind.name))
+            if match:
+                if match.group(2) == '5':
+                    outlet_no = int(match.group(1)) - 1
+                    response_dict["power"][outlet_no] = varbind.value.value
+                elif match.group(2) == '8':
+                    outlet_no = int(match.group(1)) - 1
+                    response_dict["energy"][outlet_no] = varbind.value.value
+        print(f"SNMP Response Dictionary: {response_dict}")
+        return response_dict
+    
+    except Exception as e:
+        print(f"Error during SNMP GET: {e}")
+        return {"power": [0]*NO_OUTLETS, "energy": [0]*NO_OUTLETS}
+
 
 def main():
     while True:
@@ -140,6 +147,11 @@ def main():
         event_time = iso_utc_now
 
         power_values = snmp_get_data(config.pdu_ip)
+
+        # For test
+        # power_values = {"power": [f"{random.uniform(50, 100):.2f}" for _ in range(NO_OUTLETS)],
+        #                 "energy": [f"{random.uniform(500, 1500):.2f}" for _ in range(NO_OUTLETS)]}
+
         for outlet_index in range(0, NO_OUTLETS):
             insert_data(outlet_no=outlet_index, 
                         event_time=event_time, 
