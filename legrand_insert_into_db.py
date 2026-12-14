@@ -18,6 +18,7 @@ import re
 config = ReadConfig()
 
 PDU_IP = config.pdu_ip
+PDU_IP_2 = config.pdu_ip_2
 PDU_PORT = config.pdu_port
 UNIT_ID = 1
 
@@ -147,6 +148,7 @@ def main():
         event_time = iso_utc_now
 
         power_values = snmp_get_data(config.pdu_ip)
+        power_values_2 = snmp_get_data(config.pdu_ip_2)
 
         # For test
         # power_values = {"power": [f"{random.uniform(50, 100):.2f}" for _ in range(NO_OUTLETS)],
@@ -157,6 +159,10 @@ def main():
                         event_time=event_time, 
                         power=power_values["power"][outlet_index], 
                         energy=power_values["energy"][outlet_index])
+            insert_data(outlet_no=outlet_index, 
+                        event_time=event_time, 
+                        power=power_values_2["power"][outlet_index], 
+                        energy=power_values_2["energy"][outlet_index])
 
         time.sleep(5)
 

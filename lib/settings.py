@@ -11,6 +11,7 @@ from pydantic import BaseModel
 class ModelConfig(BaseModel):
     pdu_type: Optional[str] = "legrand"
     pdu_ip: Optional[str] = "192.168.197.18"
+    pdu_ip_2: Optional[str] = "192.168.197.37"
     pdu_port: Optional[int] = 502
     no_outlets: Optional[int] = 8
     verbose: Optional[int] = 5
