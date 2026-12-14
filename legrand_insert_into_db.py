@@ -159,7 +159,7 @@ def main():
                         event_time=event_time, 
                         power=power_values["power"][outlet_index], 
                         energy=power_values["energy"][outlet_index])
-            insert_data(outlet_no=outlet_index, 
+            insert_data(outlet_no=outlet_index + 4, 
                         event_time=event_time, 
                         power=power_values_2["power"][outlet_index], 
                         energy=power_values_2["energy"][outlet_index])
