@@ -94,6 +94,7 @@ def build_chart():
         ax.set_xlim(-1, len(labels))
         ax.set_ylim(main.min() - 10, main.max() + 10)
         ax.axhline(main.mean(), color="gray", linestyle="--", linewidth=1)
+        print(f"DEBUG: Mean power: {main.mean():.2f} W, Min: {main.min():.2f} W, Max: {main.max():.2f} W")
 
         tick_step = max(1, len(labels) // 5)
         ticks = np.arange(0, len(labels), tick_step)
