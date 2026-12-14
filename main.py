@@ -90,7 +90,10 @@ def build_chart():
             ax.plot(np.arange(len(y)), y, color=colors.get(o, "cyan"), linewidth=2)
             print(f"DEBUG: Outlet {o}: {vals[-1]}")
 
-        main = np.concatenate([np.asarray(series[0]), np.asarray(series[1])])
+
+        for i in range(config.no_outlets):
+            main = np.asarray(series[i][::step])
+#        main = np.concatenate([np.asarray(series[0]), np.asarray(series[1])])
         ax.set_xlim(-1, len(labels))
         ax.set_ylim(main.min() - 10, main.max() + 10)
         ax.axhline(main.mean(), color="gray", linestyle="--", linewidth=1)
