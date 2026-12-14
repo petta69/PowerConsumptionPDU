@@ -103,11 +103,14 @@ def build_chart():
         ax.set_title("Power Consumption (W)")
         ax.set_xlabel("Time")
         ax.set_ylabel("Power (W)")
+        ax.yaxis.set_label_position("right")
+        ax.yaxis.tick_right()
 
 
         for i in range(config.no_outlets):
             value = f"{energy.get(i, 0):.2f}"
             whole, frac = value.split(".")
+            print(f"DEBUG: Outlet {i}: Energy = {whole}.{frac} kWh")
 
             kw = dict(color="white")
             name_t  = TextArea(
