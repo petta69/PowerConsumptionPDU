@@ -88,6 +88,7 @@ def build_chart():
         for o, vals in sorted(series.items()):
             y = np.asarray(vals[::step])
             ax.plot(np.arange(len(y)), y, color=colors.get(o, "cyan"), linewidth=2)
+            print(f"DEBUG: Outlet {o}: {vals[-1]}")
 
         main = np.concatenate([np.asarray(series[0]), np.asarray(series[1])])
         ax.set_xlim(-1, len(labels))
