@@ -22,7 +22,9 @@ PDU_IP_2 = config.pdu_ip_2
 PDU_PORT = config.pdu_port
 UNIT_ID = 1
 
-NO_OUTLETS = config.no_outlets / 2
+NO_OUTLETS = config.no_outlets
+if NO_OUTLETS == 8:
+    NO_OUTLETS = 4
 
 def delete_old_data(num_hour=12):
     try:
