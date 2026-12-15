@@ -22,7 +22,7 @@ config = ReadConfig()
 
 IMAGE_PATH = os.path.abspath("static/powerchart.png")
 REFRESH_SECONDS = 2          # how often the chart is rebuilt
-WINDOW_MINUTES = 10
+WINDOW_MINUTES = 70
 MAX_POINTS = 400              # downsample cap per outlet
 
 DB_CONFIG = dict(
@@ -144,6 +144,25 @@ def build_chart():
                 ),
             )
             ax.add_artist(ab)
+            if i > 0:
+                whole_d = TextArea("+50",       textprops=dict(fontsize=10, fontweight="bold", **kw))
+                unit_d = TextArea("%",       textprops=dict(fontsize=10, fontweight="bold", **kw))
+                row = HPacker(children=[whole_d, unit_d], align="baseline", pad=0, sep=0)
+                box = VPacker(children=[row], align="center", pad=0, sep=3)
+                pb = AnnotationBbox(
+                    box, (0.06 + i * 0.125, -0.33),
+                    xycoords="axes fraction",
+                    box_alignment=(0.5, 0.5),
+                    frameon=False,
+                    pad=0.5,
+                    bboxprops=dict(
+                        boxstyle="round,pad=0.3",
+                        facecolor="none",
+                        edgecolor="none",
+                        alpha=0.8,
+                    ),
+                )
+                ax.add_artist(pb)
 
         # Write to a temp file, then swap atomically (no half-written image)
         tmp = IMAGE_PATH + ".tmp"
