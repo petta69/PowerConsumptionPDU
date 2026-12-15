@@ -21,9 +21,9 @@ from lib.settings import ReadConfig
 config = ReadConfig()
 
 IMAGE_PATH = os.path.abspath("static/powerchart.png")
-REFRESH_SECONDS = 15          # how often the chart is rebuilt
-WINDOW_MINUTES = 70
-MAX_POINTS = 600              # downsample cap per outlet
+REFRESH_SECONDS = 2          # how often the chart is rebuilt
+WINDOW_MINUTES = 10
+MAX_POINTS = 400              # downsample cap per outlet
 
 DB_CONFIG = dict(
     host="localhost",
@@ -78,8 +78,8 @@ def build_chart():
 
     colors = {0: "#1428A0", 1: "#26734D", 2: "#A50034", 3: "#00759B",
               4: "#FFFFFF", 5: "pink", 6: "grey", 7: "green"}
-    displays = {0: "SAMSUNG\nQM55C", 1: "SONY\n55BZ35P", 2: "LG\nUH5", 3: "SONY\n55BZ40P",
-                4: "Display4", 5: "Display5", 6: "Display6", 7: "Display7"}
+    displays = {0: "----\nQM55C", 1: "SONY\n55BZ35P", 2: "LG\nUH5", 3: "---\n55BZ40P",
+                4: "SONY\n55BZ40L", 5: "Samsung\nQM55C", 6: "Display6", 7: "Display7"}
 
     with matplotlib.style.context("dark_background"):
         fig = Figure(figsize=(12, 5))
@@ -97,7 +97,7 @@ def build_chart():
 #        main = np.concatenate([np.asarray(series[0]), np.asarray(series[1])])
         ax.set_xlim(-1, len(labels))
         ax.set_ylim(main.min() - 10, main.max() + 10)
-        ax.axhline(main.mean(), color="gray", linestyle="--", linewidth=1)
+#        ax.axhline(main.mean(), color="gray", linestyle="--", linewidth=1)
         print(f"DEBUG: Mean power: {main.mean():.2f} W, Min: {main.min():.2f} W, Max: {main.max():.2f} W")
 
         tick_step = max(1, len(labels) // 5)

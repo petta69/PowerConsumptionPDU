@@ -3,7 +3,6 @@ import mysql.connector
 from datetime import datetime, timezone
 import random
 import time
-from snmp import Engine, SNMPv1
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -70,7 +69,7 @@ def delete_old_data(num_hour=12):
         return f"Success: Deleted records older than {num_hour} hours"
 
 
-def insert_data(outlet_no, event_time, value):
+def insert_data(outlet_no, event_time, power, energy):
     """
     Inserts a new record into the Power table.
     
@@ -91,12 +90,12 @@ def insert_data(outlet_no, event_time, value):
 
         # 3. Define the parameterized SQL query
         insert_query = """
-        INSERT INTO Power (outlet_no, event_time, value) 
-        VALUES (%s, %s, %s)
+        INSERT INTO Power (outlet_no, event_time, power , energy) 
+        VALUES (%s, %s, %s, %s)
         """
         
         # 4. Define the data as a tuple matching the placeholders
-        power_data = (outlet_no, event_time, value)
+        power_data = (outlet_no, event_time, power, energy)
 
         # 5. Execute the query
         cursor.execute(insert_query, power_data)
@@ -119,19 +118,6 @@ def insert_data(outlet_no, event_time, value):
             print("MySQL connection is closed.")
 
 
-def snmp_get_data():
-    # Initialize the SNMP engine for version 1
-    engine = Engine(SNMPv1)
-
-    # Create a Manager pointing to the target IP and community string
-    pdu = engine.Manager("192.168.197.12", community=b"public")
-
-    # Send an SNMPv1 GET request for system description and location OIDs
-    #response = pdu.get("1.3.6.1.4.1.21317.1.3.2.3.2.1.4", "1.3.6.1.4.1.21317.1.3.2.3.2.1.4.1")
-    response = pdu.get("1.3.6.1.4.1.21317")
-    print(response)
-
-
 def get_pzem0_data():
     try:
         # Read 10 input registers starting at address 0x0000 (Function code 4)
@@ -148,11 +134,11 @@ def get_pzem0_data():
         # print(f"Voltage:      {voltage} V")
         # print(f"Current:      {current} A")
         print(f"Power1:        {power} W")
-        # print(f"Energy:       {energy} Wh")
+        print(f"Energy1:       {energy} Wh")
         # print(f"Frequency:    {frequency} Hz")
         # print(f"Power Factor: {power_factor}")
 
-        return power
+        return power, energy
     except Exception as e:
         print(f"Error reading from PZEM: {e}")
         return None
@@ -173,11 +159,11 @@ def get_pzem1_data():
         # print(f"Voltage:      {voltage} V")
         # print(f"Current:      {current} A")
         print(f"Power2:        {power} W")
-        # print(f"Energy:       {energy} Wh")
+        print(f"Energy2:       {energy} Wh")
         # print(f"Frequency:    {frequency} Hz")
         # print(f"Power Factor: {power_factor}")
 
-        return power
+        return power, energy
     except Exception as e:
         print(f"Error reading from PZEM: {e}")
         return None
@@ -193,15 +179,15 @@ def main():
         iso_utc_now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
         event_time = iso_utc_now
 
-        outlet_no = random.randint(0, 1)
+#        outlet_no = random.randint(0, 1)
         #value = random.randint(50, 230)
         #value2 = random.randint(50, 230)
 
-        value = get_pzem0_data()
-        value2 = get_pzem1_data()
+        power0, energy0 = get_pzem0_data()
+        power1, energy1 = get_pzem1_data()
 
-        insert_data(0, event_time, value)
-        insert_data(1, event_time, value2)
+        insert_data(0, event_time, power=power0, energy=energy0)
+        insert_data(1, event_time, power=power1, energy=energy1)
 
         time.sleep(2)  # Sleep for x seconds before inserting the next record
 

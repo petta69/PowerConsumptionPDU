@@ -166,7 +166,7 @@ def main():
                         power=power_values_2["power"][outlet_index], 
                         energy=power_values_2["energy"][outlet_index])
 
-        time.sleep(5)
+#        time.sleep(1)
 
 
 if __name__ == "__main__":
